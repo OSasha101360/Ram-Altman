@@ -26,10 +26,22 @@ jobs:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
-      SPEC_DIR: Ram Altman/dist
+      SPEC_DIR: RamAltman/dist
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+
+      - name: Rename folder with space (Ram Altman -> RamAltman)
+        run: |
+          if [ -d "Ram Altman" ]; then
+            if [ -d "RamAltman" ]; then
+              cp -a "Ram Altman/." "RamAltman/"
+              rm -rf "Ram Altman"
+            else
+              mv "Ram Altman" "RamAltman"
+            fi
+          fi
+          test -d "${{ env.SPEC_DIR }}"
 
       - name: Setup Python
         uses: actions/setup-python@v5

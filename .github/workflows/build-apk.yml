@@ -6,11 +6,29 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android16-arm
+            arch: arm64-v8a,armeabi-v7a
+            api: 35
+            minapi: 21
+            androidx: "True"
+            artifact: ramaltman-arm-android16
+          - name: kitkat-x86-experimental
+            arch: x86
+            api: 19
+            minapi: 19
+            androidx: "False"
+            artifact: ramaltman-x86-kitkat
     env:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
     defaults:
       run:
-        working-directory: Ram Altman/dist
+        working-directory: build
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -29,20 +47,54 @@ jobs:
       - name: Install Buildozer & Cython
         run: pip install --upgrade buildozer cython==0.29.36
 
-      - name: Install Android SDK build-tools
+      - name: Install Android SDK & legacy sdkmanager shim
         run: |
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_ROOT/cmdline-tools"
+          mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools"
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
             mv /tmp/cmdtools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
           fi
+
+          # Шим для старой проверки Buildozer: tools/bin/sdkmanager
+          rm -rf "$SDK_ROOT/tools/bin"
+          mkdir -p "$SDK_ROOT/tools/bin"
+          ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+          ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "$SDK_ROOT/tools/bin/avdmanager" || true
+
           set +o pipefail
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
-            "platforms;android-33" \
-            "build-tools;33.0.2"
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Patch buildozer.spec for matrix target
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("buildozer.spec")
+          txt = p.read_text(encoding="utf-8")
+          replacements = {
+              "android.archs": f"android.archs = ${{ matrix.arch }}",
+              "android.api": f"android.api = ${{ matrix.api }}",
+              "android.minapi": f"android.minapi = ${{ matrix.minapi }}",
+              "android.enable_androidx": f"android.enable_androidx = ${{ matrix.androidx }}",
+          }
+          lines = []
+          seen = set()
+          for line in txt.splitlines():
+              key = line.split("=", 1)[0].strip()
+              if key in replacements:
+                  lines.append(replacements[key])
+                  seen.add(key)
+              else:
+                  lines.append(line)
+          for key, val in replacements.items():
+              if key not in seen:
+                  lines.append(val)
+          p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
 
       - name: Build debug APK
         run: buildozer -v android debug
@@ -50,5 +102,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ramaltman-apk
-          path: Ram Altman/dist/bin/*.apk
+          name: ${{ matrix.artifact }}
+          path: build/bin/*.apk

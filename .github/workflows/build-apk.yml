@@ -6,6 +6,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: Ram Altman/dist
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -30,4 +33,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ramaltman-apk
-          path: bin/*.apk
+          path: Ram Altman/dist/bin/*.apk

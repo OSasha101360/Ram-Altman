@@ -26,9 +26,7 @@ jobs:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
-    defaults:
-      run:
-        working-directory: build
+      SPEC_DIR: Ram Altman/dist
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -57,7 +55,6 @@ jobs:
             mv /tmp/cmdtools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
           fi
 
-          # Шим для старой проверки Buildozer: tools/bin/sdkmanager
           rm -rf "$SDK_ROOT/tools/bin"
           mkdir -p "$SDK_ROOT/tools/bin"
           ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
@@ -72,14 +69,16 @@ jobs:
       - name: Patch buildozer.spec for matrix target
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          p = Path("buildozer.spec")
+
+          p = Path(os.environ["SPEC_DIR"]) / "buildozer.spec"
           txt = p.read_text(encoding="utf-8")
           replacements = {
-              "android.archs": f"android.archs = ${{ matrix.arch }}",
-              "android.api": f"android.api = ${{ matrix.api }}",
-              "android.minapi": f"android.minapi = ${{ matrix.minapi }}",
-              "android.enable_androidx": f"android.enable_androidx = ${{ matrix.androidx }}",
+              "android.archs": "android.archs = ${{ matrix.arch }}",
+              "android.api": "android.api = ${{ matrix.api }}",
+              "android.minapi": "android.minapi = ${{ matrix.minapi }}",
+              "android.enable_androidx": "android.enable_androidx = ${{ matrix.androidx }}",
           }
           lines = []
           seen = set()
@@ -97,10 +96,11 @@ jobs:
           PY
 
       - name: Build debug APK
+        working-directory: ${{ env.SPEC_DIR }}
         run: buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: build/bin/*.apk
+          path: ${{ env.SPEC_DIR }}/bin/*.apk

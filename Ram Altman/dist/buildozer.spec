@@ -25,7 +25,7 @@ source.exclude_dirs = tests,bin,venv,.git,.buildozer,.cache,__pycache__
 version = 0.1.0
 
 # (list) Зависимости Python (pillow нужен для prepare_sprite_path в ui.py)
-requirements = python3,kivy,pillow
+requirements = python3,kivy
 
 # (str) Иконка приложения (по желанию, раскомментируйте при наличии файла)
 # icon.filename = %(source.dir)s/../images/runner.png

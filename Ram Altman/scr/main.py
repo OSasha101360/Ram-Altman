@@ -7,7 +7,7 @@ IS_MOBILE = sys.platform in ("android", "ios") or ("ANDROID_ARGUMENT" in os.envi
 
 if not IS_MOBILE:
     Config.set("graphics", "resizable", "1")
-    Config.set("graphics", "width", "540")    # базовая пропорция 9:16 для ПК
+    Config.set("graphics", "width", "540")
     Config.set("graphics", "height", "960")
 
 from kivy.app import App
@@ -23,8 +23,9 @@ class RamAltmanApp(App):
         return self.runner
 
     def on_stop(self):
-        if hasattr(self, "runner"):
-            self.runner.cleanup()
+        runner = getattr(self, "runner", None)
+        if runner is not None:
+            runner.cleanup()
 
 
 if __name__ == "__main__":

@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import division
+
 import math
 import os
 import struct
@@ -9,7 +12,7 @@ from kivy.core.audio import SoundLoader
 
 def generate_cities_loop_wav(out_path):
     sample_rate = 22050
-    bpm = 122
+    bpm = 122.0
     beat_sec = 60.0 / bpm
     bars = 4
     total_sec = bars * 4 * beat_sec
@@ -37,7 +40,7 @@ def generate_cities_loop_wav(out_path):
     half_beat = beat_sec * 0.5
 
     for i in range(n_samples):
-        t = i / sample_rate
+        t = i / float(sample_rate)
         bar = int(t / bar_len)
         if bar >= bars:
             bar = bars - 1
@@ -67,17 +70,20 @@ def generate_cities_loop_wav(out_path):
         pcm.extend(struct.pack("<h", int(sample * 32767)))
 
     parent = os.path.dirname(out_path)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with wave.open(out_path, "wb") as wf:
+    if parent and not os.path.exists(parent):
+        os.makedirs(parent)
+    wf = wave.open(out_path, "wb")
+    try:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(sample_rate)
-        wf.writeframes(bytes(pcm))
+        wf.writeframes(str(pcm))
+    finally:
+        wf.close()
     return out_path
 
 
-class AudioManager:
+class AudioManager(object):
     def __init__(self, audio_dir, cache_dir):
         self.audio_dir = audio_dir
         self.cache_dir = cache_dir

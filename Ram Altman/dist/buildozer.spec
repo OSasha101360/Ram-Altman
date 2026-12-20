@@ -12,7 +12,7 @@ package.domain = org.example
 # (str) Папка, где лежит main.py (в вашей структуре — src)
 source.dir = scr
 
-# (list) Включаемые расширения файлов (добавлены wav/ogg/mp3 для audio и png для спрайтов)
+# (list) Включаемые расширения файлов
 source.include_exts = py,png,jpg,kv,atlas,wav,ogg,mp3
 
 # (list) Дополнительные папки из корня проекта, которые нужно упаковать в APK/AAB
@@ -24,56 +24,44 @@ source.exclude_dirs = tests,bin,venv,.git,.buildozer,.cache,__pycache__
 # (str) Версия приложения
 version = 0.1.0
 
-# (list) Зависимости Python (pillow нужен для prepare_sprite_path в ui.py)
-requirements = python3,kivy
+# (list) Зависимости Python (старый стек под Python 2.7 / API 19)
+requirements = python2,kivy
 
-# (str) Иконка приложения (по желанию, раскомментируйте при наличии файла)
-# icon.filename = %(source.dir)s/../images/runner.png
-
-# (str) Экран загрузки (по желанию)
-# presplash.filename = %(source.dir)s/../images/ram_stick.png
-
-# (list) Ориентация экрана — портрет (игра изначально 9:16)
+# (str) Ориентация экрана — портрет
 orientation = portrait
 
 # (bool) Полноэкранный режим
 fullscreen = 1
 
-# (list) Разрешения Android (для локальной игры достаточно вибрации/сети при необходимости)
+# (list) Разрешения Android
 android.permissions = VIBRATE
 
-# (int) Целевой Android API
-android.api = 35
+# (int) Целевой Android API (для старого p4a держим согласованным с SDK)
+android.api = 28
 
 # (int) Минимальный поддерживаемый Android API (Android 4.4 KitKat)
 android.minapi = 19
 
-# (int) Минимальный API для NDK (под Android 4.4 KitKat)
+# (int) Минимальный API для NDK (Android 4.4 KitKat)
 android.ndk_api = 19
 
-# (str) Версия Android NDK (25b — стабильнее для сборки старого api 19 с p4a)
-android.ndk = 25b
-
-# (str) Фиксируем build-tools, чтобы не тянулись rc/preview-пакеты
-android.build_tools_version = 34.0.0
+# (str) Версия Android NDK (совместимая с веткой 2019.08.09)
+android.ndk = 17c
 
 # (bool) Принимать лицензии SDK автоматически
 android.accept_sdk_license = True
 
-# (list) Архитектуры сборки (x86 для KitKat/Atom + ARM 32/64 для обычных телефонов)
+# (list) Архитектуры сборки (x86 для KitKat/Atom + ARM)
 android.archs = x86,armeabi-v7a,arm64-v8a
 
 # (bool) Копировать нативные библиотеки в lib/<arch>
 android.copy_libs = 1
 
-# (bool) Использовать AndroidX
-android.enable_androidx = True
+# (bool) Для API 19 / старого p4a AndroidX отключаем
+android.enable_androidx = False
 
-# (str) Ветка python-for-android
-p4a.branch = release-2024.01.21
-
-# (bool) Разрешить резервное копирование
-android.allow_backup = True
+# (str) Ветка python-for-android с поддержкой python2 и API 19
+p4a.branch = 2019.08.09
 
 # (str) Папка для готовых APK/AAB
 bin_dir = ./bin

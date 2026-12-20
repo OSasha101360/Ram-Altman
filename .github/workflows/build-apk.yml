@@ -69,7 +69,9 @@ jobs:
       - name: Clean stale buildozer platform cache
         run: |
           rm -rf "${{ env.SPEC_DIR }}/.buildozer/android/platform/build-"*
+          rm -rf "${{ env.SPEC_DIR }}/.buildozer/android/platform/python-for-android"
           rm -rf /home/runner/.buildozer/android/platform/build-*
+          rm -rf /home/runner/.buildozer/android/platform/python-for-android
 
       - name: Patch buildozer.spec for KitKat x86 + Python 2.7 + scr
         run: |
@@ -89,12 +91,13 @@ jobs:
               "android.ndk": "android.ndk = 17c",
               "android.build_tools_version": "android.build_tools_version = 28.0.3",
               "android.enable_androidx": "android.enable_androidx = False",
-              "p4a.branch": "p4a.branch = 2019.08.09",
           }
           lines = []
           seen = set()
           for line in txt.splitlines():
               key = line.split("=", 1)[0].strip()
+              if key == "p4a.branch":
+                  continue
               if key in replacements:
                   lines.append(replacements[key])
                   seen.add(key)

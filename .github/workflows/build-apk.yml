@@ -59,23 +59,30 @@ jobs:
 
           rm -f "$SDK_ROOT/tools/bin/sdkmanager" "$SDK_ROOT/tools/bin/avdmanager"
 
-          cat <<EOF > "$SDK_ROOT/tools/bin/sdkmanager"
-#!/usr/bin/env bash
-export JAVA_HOME="$JAVA_17"
-export PATH="\$JAVA_HOME/bin:\$PATH"
-exec "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "\$@"
-EOF
-          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
+          SDK_ROOT="$SDK_ROOT" JAVA_17="$JAVA_17" python3 - <<'PY'
+          import os
+          from pathlib import Path
 
-          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" ]; then
-            cat <<EOF > "$SDK_ROOT/tools/bin/avdmanager"
-#!/usr/bin/env bash
-export JAVA_HOME="$JAVA_17"
-export PATH="\$JAVA_HOME/bin:\$PATH"
-exec "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "\$@"
-EOF
-            chmod +x "$SDK_ROOT/tools/bin/avdmanager"
-          fi
+          sdk_root = Path(os.environ["SDK_ROOT"])
+          java_17 = os.environ["JAVA_17"]
+          bin_dir = sdk_root / "tools" / "bin"
+
+          tools = [
+              ("sdkmanager", sdk_root / "cmdline-tools" / "latest" / "bin" / "sdkmanager"),
+              ("avdmanager", sdk_root / "cmdline-tools" / "latest" / "bin" / "avdmanager"),
+          ]
+          for name, target in tools:
+              if name == "sdkmanager" or target.exists():
+                  wrapper = bin_dir / name
+                  wrapper.write_text(
+                      "#!/usr/bin/env bash\n"
+                      f'export JAVA_HOME="{java_17}"\n'
+                      'export PATH="$JAVA_HOME/bin:$PATH"\n'
+                      f'exec "{target}" "$@"\n',
+                      encoding="utf-8",
+                  )
+                  wrapper.chmod(0o755)
+          PY
 
           set +o pipefail
           ( yes || true ) | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null

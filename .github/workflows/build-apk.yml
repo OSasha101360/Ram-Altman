@@ -35,7 +35,7 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-8-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake python2.7-dev
+          sudo apt-get install -y git zip unzip curl openjdk-8-jdk openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake python2.7-dev
           sudo update-java-alternatives -s java-1.8.0-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/bin/java
 
       - name: Install Buildozer & Cython
@@ -44,6 +44,9 @@ jobs:
       - name: Install Android SDK & legacy sdkmanager shim
         run: |
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          JAVA_17="/usr/lib/jvm/java-17-openjdk-amd64"
+
           mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools"
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
@@ -57,7 +60,8 @@ jobs:
           ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "$SDK_ROOT/tools/bin/avdmanager" || true
 
           set +o pipefail
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
+          ( yes || true ) | JAVA_HOME="$JAVA_17" "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          ( yes || true ) | JAVA_HOME="$JAVA_17" "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
             "platforms;android-28" \
             "build-tools;28.0.3"

@@ -15,12 +15,12 @@ def get_project_root():
 
 
 class RamAltmanRunner(Widget):
-    CITIES = [
+    CITIES = (
         ("МОСКВА", (0.07, 0.10, 0.20, 1), (0.22, 0.34, 0.54, 1), (1.0, 0.84, 0.45, 0.7), (0.25, 0.78, 1.0, 1)),
         ("ТОКИО", (0.12, 0.04, 0.20, 1), (0.45, 0.14, 0.46, 1), (1.0, 0.42, 0.78, 0.75), (1.0, 0.25, 0.70, 1)),
         ("САН-ФРАНЦИСКО", (0.06, 0.16, 0.24, 1), (0.25, 0.52, 0.60, 1), (0.95, 0.95, 0.80, 0.65), (0.15, 0.95, 0.75, 1)),
         ("НЬЮ-ЙОРК", (0.10, 0.09, 0.11, 1), (0.42, 0.28, 0.20, 1), (1.0, 0.76, 0.35, 0.7), (1.0, 0.60, 0.15, 1)),
-    ]
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -29,7 +29,9 @@ class RamAltmanRunner(Widget):
         self.audio_dir = os.path.join(self.project_root, "audio")
 
         app = App.get_running_app()
-        self.cache_dir = app.user_data_dir if (app and app.user_data_dir) else os.path.join(self.project_root, ".cache")
+        self.cache_dir = (app.user_data_dir if (app and app.user_data_dir) else None) or os.path.join(
+            self.project_root, ".cache"
+        )
 
         self.lane = 1.0
         self.target_lane = 1
@@ -64,7 +66,7 @@ class RamAltmanRunner(Widget):
         self._key_bound = False
         Window.bind(on_key_down=self.on_key_down)
         self._key_bound = True
-        Clock.schedule_interval(self.update, 1.0 / 30.0)
+        self._update_ev = Clock.schedule_interval(self.update, 1.0 / 30.0)
 
     def ui_scale(self):
         if self.width <= 0 or self.height <= 0:
@@ -73,6 +75,9 @@ class RamAltmanRunner(Widget):
         return max(0.65, min(2.2, raw))
 
     def cleanup(self):
+        if getattr(self, "_update_ev", None) is not None:
+            self._update_ev.cancel()
+            self._update_ev = None
         if self._key_bound:
             Window.unbind(on_key_down=self.on_key_down)
             self._key_bound = False

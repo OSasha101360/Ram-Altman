@@ -7,6 +7,7 @@ from kivy.graphics import Color, Ellipse, Line, Quad, Rectangle
 
 try:
     from PIL import Image as PilImage
+
     HAS_PIL = True
 except Exception:
     PilImage = None
@@ -138,6 +139,8 @@ class GameRenderer:
         lbl = CoreLabel(text=text, font_size=font_size, bold=True)
         lbl.refresh()
         tex = lbl.texture
+        if not tex:
+            return 0, 0
         w, h = tex.size
         if bg_rgba and bg_rgba[3] > 0:
             Color(*bg_rgba)
@@ -223,7 +226,7 @@ class GameRenderer:
         title_fs = max(20, int(42 * s))
         lbl_title = CoreLabel(text=title, font_size=title_fs, bold=True)
         lbl_title.refresh()
-        tw, th = lbl_title.texture.size
+        tw, th = lbl_title.texture.size if lbl_title.texture else (0, 0)
         self.draw_text_texture(
             title,
             title_fs,
@@ -235,17 +238,17 @@ class GameRenderer:
             bg_rgba=(0, 0, 0, 0),
         )
 
-        rules = [
+        rules = (
             "Собирай RAM (+16 GB)",
             "Обходи красные барьеры",
             "←/→, свайп или тап по краям",
-        ]
+        )
         rule_fs = max(13, int(20 * s))
         ry = card_y + card_h - th - 76 * s
         for line in rules:
             lbl = CoreLabel(text=line, font_size=rule_fs, bold=True)
             lbl.refresh()
-            lw, lh = lbl.texture.size
+            lw, lh = lbl.texture.size if lbl.texture else (0, 16)
             self.draw_text_texture(
                 line,
                 rule_fs,
@@ -266,10 +269,10 @@ class GameRenderer:
 
         if widget.best_ram_gb > 0:
             best_fs = max(13, int(19 * s))
-            best_txt = f"РЕКОРД: {widget.best_ram_gb} GB"
+            best_txt = "РЕКОРД: %d GB" % widget.best_ram_gb
             lbl_best = CoreLabel(text=best_txt, font_size=best_fs, bold=True)
             lbl_best.refresh()
-            bw, _ = lbl_best.texture.size
+            bw, _ = lbl_best.texture.size if lbl_best.texture else (0, 0)
             self.draw_text_texture(
                 best_txt,
                 best_fs,
@@ -290,7 +293,7 @@ class GameRenderer:
         btn_txt = "ИГРАТЬ"
         lbl_btn = CoreLabel(text=btn_txt, font_size=btn_fs, bold=True)
         lbl_btn.refresh()
-        bw, bh = lbl_btn.texture.size
+        bw, bh = lbl_btn.texture.size if lbl_btn.texture else (0, 0)
         self.draw_text_texture(
             btn_txt,
             btn_fs,
@@ -323,7 +326,7 @@ class GameRenderer:
         title_fs = max(20, int(36 * s))
         lbl_t = CoreLabel(text=title, font_size=title_fs, bold=True)
         lbl_t.refresh()
-        tw, th = lbl_t.texture.size
+        tw, th = lbl_t.texture.size if lbl_t.texture else (0, 0)
         self.draw_text_texture(
             title,
             title_fs,
@@ -335,11 +338,11 @@ class GameRenderer:
             bg_rgba=(0, 0, 0, 0),
         )
 
-        score_txt = f"RAM: {widget.ram_gb} GB  |  РЕКОРД: {widget.best_ram_gb} GB"
+        score_txt = "RAM: %d GB  |  РЕКОРД: %d GB" % (widget.ram_gb, widget.best_ram_gb)
         score_fs = max(14, int(20 * s))
         lbl_s = CoreLabel(text=score_txt, font_size=score_fs, bold=True)
         lbl_s.refresh()
-        sw, sh = lbl_s.texture.size
+        sw, sh = lbl_s.texture.size if lbl_s.texture else (0, 0)
         self.draw_text_texture(
             score_txt,
             score_fs,
@@ -355,7 +358,7 @@ class GameRenderer:
         hint_fs = max(12, int(17 * s))
         lbl_h = CoreLabel(text=hint_txt, font_size=hint_fs, bold=True)
         lbl_h.refresh()
-        hw, _ = lbl_h.texture.size
+        hw, _ = lbl_h.texture.size if lbl_h.texture else (0, 0)
         self.draw_text_texture(
             hint_txt,
             hint_fs,
@@ -377,13 +380,13 @@ class GameRenderer:
         with widget.canvas:
             steps = 8
             for i in range(steps):
-                t = i / (steps - 1)
+                t = i / float(steps - 1)
                 r = sky_top[0] + (sky_hor[0] - sky_top[0]) * t
                 g = sky_top[1] + (sky_hor[1] - sky_top[1]) * t
                 b = sky_top[2] + (sky_hor[2] - sky_top[2]) * t
                 Color(r, g, b, 1)
-                y0 = hy + (h_box - hy) * (i / steps)
-                Rectangle(pos=(0, y0), size=(w_box, (h_box - hy) / steps + 2))
+                y0 = hy + (h_box - hy) * (i / float(steps))
+                Rectangle(pos=(0, y0), size=(w_box, (h_box - hy) / float(steps) + 2))
 
             for b in widget.buildings:
                 z = b["z"]
@@ -456,10 +459,10 @@ class GameRenderer:
 
             margin = max(12, 20 * s)
             ram_fs = max(16, int(26 * s))
-            ram_text = f"RAM: {widget.ram_gb} GB"
+            ram_text = "RAM: %d GB" % widget.ram_gb
             lbl_ram = CoreLabel(text=ram_text, font_size=ram_fs, bold=True)
             lbl_ram.refresh()
-            rw, rh = lbl_ram.texture.size
+            rw, rh = lbl_ram.texture.size if lbl_ram.texture else (0, 0)
             self.draw_text_texture(
                 ram_text,
                 ram_fs,
@@ -474,11 +477,11 @@ class GameRenderer:
             status_text = (
                 "ДОГНАЛИ! (←/→ или тап)"
                 if widget.game_over
-                else f"{city_name}  |  ОТРЫВ: {int(widget.chase_gap * 100)}%"
+                else "%s  |  ОТРЫВ: %d%%" % (city_name, int(widget.chase_gap * 100))
             )
             lbl_st = CoreLabel(text=status_text, font_size=status_fs, bold=True)
             lbl_st.refresh()
-            _, sh = lbl_st.texture.size
+            _, sh = lbl_st.texture.size if lbl_st.texture else (0, 0)
             self.draw_text_texture(
                 status_text,
                 status_fs,

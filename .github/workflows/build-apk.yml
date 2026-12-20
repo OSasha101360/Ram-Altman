@@ -58,21 +58,22 @@ jobs:
           fi
 
           rm -f "$SDK_ROOT/tools/bin/sdkmanager" "$SDK_ROOT/tools/bin/avdmanager"
-          cat > "$SDK_ROOT/tools/bin/sdkmanager" <<EOF
-          #!/usr/bin/env bash
-          export JAVA_HOME="$JAVA_17"
-          export PATH="\$JAVA_HOME/bin:\$PATH"
-          exec "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "\$@"
-          EOF
+
+          cat <<EOF > "$SDK_ROOT/tools/bin/sdkmanager"
+#!/usr/bin/env bash
+export JAVA_HOME="$JAVA_17"
+export PATH="\$JAVA_HOME/bin:\$PATH"
+exec "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "\$@"
+EOF
           chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
 
           if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" ]; then
-            cat > "$SDK_ROOT/tools/bin/avdmanager" <<EOF
-            #!/usr/bin/env bash
-            export JAVA_HOME="$JAVA_17"
-            export PATH="\$JAVA_HOME/bin:\$PATH"
-            exec "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "\$@"
-            EOF
+            cat <<EOF > "$SDK_ROOT/tools/bin/avdmanager"
+#!/usr/bin/env bash
+export JAVA_HOME="$JAVA_17"
+export PATH="\$JAVA_HOME/bin:\$PATH"
+exec "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "\$@"
+EOF
             chmod +x "$SDK_ROOT/tools/bin/avdmanager"
           fi
 

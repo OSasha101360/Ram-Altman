@@ -41,27 +41,44 @@ jobs:
       - name: Install Buildozer & Cython
         run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36"
 
-      - name: Install Android SDK & legacy sdkmanager shim
+      - name: Install Android SDK & sdkmanager wrapper
         run: |
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           JAVA_17="/usr/lib/jvm/java-17-openjdk-amd64"
 
-          mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools"
+          mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools/bin"
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
             mv /tmp/cmdtools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
           fi
 
-          rm -rf "$SDK_ROOT/tools/bin"
-          mkdir -p "$SDK_ROOT/tools/bin"
-          ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
-          ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "$SDK_ROOT/tools/bin/avdmanager" || true
+          if [ ! -d "$JAVA_17" ]; then
+            JAVA_17="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
+          fi
+
+          rm -f "$SDK_ROOT/tools/bin/sdkmanager" "$SDK_ROOT/tools/bin/avdmanager"
+          cat > "$SDK_ROOT/tools/bin/sdkmanager" <<EOF
+          #!/usr/bin/env bash
+          export JAVA_HOME="$JAVA_17"
+          export PATH="\$JAVA_HOME/bin:\$PATH"
+          exec "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "\$@"
+          EOF
+          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
+
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" ]; then
+            cat > "$SDK_ROOT/tools/bin/avdmanager" <<EOF
+            #!/usr/bin/env bash
+            export JAVA_HOME="$JAVA_17"
+            export PATH="\$JAVA_HOME/bin:\$PATH"
+            exec "$SDK_ROOT/cmdline-tools/latest/bin/avdmanager" "\$@"
+            EOF
+            chmod +x "$SDK_ROOT/tools/bin/avdmanager"
+          fi
 
           set +o pipefail
-          ( yes || true ) | JAVA_HOME="$JAVA_17" "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
-          ( yes || true ) | JAVA_HOME="$JAVA_17" "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+          ( yes || true ) | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          ( yes || true ) | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
             "platforms;android-28" \
             "build-tools;28.0.3"

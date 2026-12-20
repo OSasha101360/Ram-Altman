@@ -16,17 +16,22 @@ jobs:
             minapi: 21
             androidx: "True"
             artifact: ramaltman-arm-android16
+            buildozer_ver: "buildozer==1.6.0"
+            p4a_branch: ""
           - name: kitkat-x86-experimental
             arch: x86
             api: 19
             minapi: 19
             androidx: "False"
             artifact: ramaltman-x86-kitkat
+            buildozer_ver: "buildozer==1.5.0"
+            p4a_branch: "release-2024.01.21"
     env:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
       SPEC_DIR: RamAltman/dist
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -52,10 +57,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
-          sudo update-java-alternatives -s java-1.17.0-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+          sudo update-java-alternatives -s java-1.17.0-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-1.17.0-openjdk-amd64/bin/java
 
       - name: Install Buildozer & Cython
-        run: pip install --upgrade buildozer cython==0.29.36
+        run: |
+          pip install "pip<25" "setuptools<70" wheel
+          pip install "${{ matrix.buildozer_ver }}" cython==0.29.36
 
       - name: Install Android SDK & legacy sdkmanager shim
         run: |
@@ -75,7 +82,7 @@ jobs:
           set +o pipefail
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
-            "platforms;android-35" \
+            "platforms;android-${{ matrix.api }}" \
             "build-tools;35.0.0"
 
       - name: Patch buildozer.spec for matrix target
@@ -92,6 +99,10 @@ jobs:
               "android.minapi": "android.minapi = ${{ matrix.minapi }}",
               "android.enable_androidx": "android.enable_androidx = ${{ matrix.androidx }}",
           }
+          p4a_branch = "${{ matrix.p4a_branch }}"
+          if p4a_branch:
+              replacements["p4a.branch"] = f"p4a.branch = {p4a_branch}"
+
           lines = []
           seen = set()
           for line in txt.splitlines():
@@ -106,6 +117,15 @@ jobs:
                   lines.append(val)
           p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
+
+      - name: Disable `pip install -U pip` in python-for-android
+        working-directory: ${{ env.SPEC_DIR }}
+        run: |
+          buildozer android update || true
+          P4A_BUILD_PY=".buildozer/android/platform/python-for-android/pythonforandroid/build.py"
+          if [ -f "$P4A_BUILD_PY" ]; then
+            sed -i 's/pip install -U pip/true/g' "$P4A_BUILD_PY"
+          fi
 
       - name: Build debug APK
         working-directory: ${{ env.SPEC_DIR }}

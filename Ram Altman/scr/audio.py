@@ -15,46 +15,65 @@ def generate_cities_loop_wav(out_path):
     total_sec = bars * 4 * beat_sec
     n_samples = int(sample_rate * total_sec)
 
-    chords = [
+    chords = (
         (57, 60, 64),
         (53, 57, 60),
         (48, 52, 55),
         (55, 59, 62),
-    ]
-    bass_notes = [45, 41, 36, 43]
+    )
+    bass_notes = (45, 41, 36, 43)
+    lead_scale = (69, 72, 74, 76, 79, 76, 74, 72)
 
     def midi_to_hz(m):
         return 440.0 * (2.0 ** ((m - 69) / 12.0))
 
+    chord_freqs = [[midi_to_hz(n) for n in ch] for ch in chords]
+    bass_freqs = [midi_to_hz(n) for n in bass_notes]
+    lead_freqs = [midi_to_hz(n) for n in lead_scale]
+
     pcm = bytearray()
+    two_pi = 2.0 * math.pi
+    bar_len = 4.0 * beat_sec
+    half_beat = beat_sec * 0.5
+
     for i in range(n_samples):
         t = i / sample_rate
-        bar = min(bars - 1, int(t / (4 * beat_sec)))
-        beat_in_bar = (t % (4 * beat_sec)) / beat_sec
-        local_t = t % (4 * beat_sec)
+        bar = int(t / bar_len)
+        if bar >= bars:
+            bar = bars - 1
+        local_t = t - bar * bar_len
+        beat_in_bar = local_t / beat_sec
 
-        pad = sum(0.06 * math.sin(2 * math.pi * midi_to_hz(n) * t) for n in chords[bar])
+        pad = 0.0
+        for freq in chord_freqs[bar]:
+            pad += 0.06 * math.sin(two_pi * freq * t)
+
         bass_env = math.exp(-3.4 * (beat_in_bar % 1.0))
-        bass = 0.20 * bass_env * math.sin(2 * math.pi * midi_to_hz(bass_notes[bar]) * t)
+        bass = 0.20 * bass_env * math.sin(two_pi * bass_freqs[bar] * t)
 
         hat_phase = (t * (bpm / 60.0) * 2.0) % 1.0
-        hat = 0.03 * math.exp(-26.0 * hat_phase) * math.sin(2 * math.pi * 6400 * t)
+        hat = 0.03 * math.exp(-26.0 * hat_phase) * math.sin(two_pi * 6400.0 * t)
 
-        lead_step = int(local_t / (beat_sec * 0.5)) % 8
-        lead_scale = [69, 72, 74, 76, 79, 76, 74, 72]
-        lead_freq = midi_to_hz(lead_scale[(lead_step + bar) % len(lead_scale)])
-        lead_env = math.exp(-5.2 * ((t / (beat_sec * 0.5)) % 1.0))
-        lead = 0.065 * lead_env * math.sin(2 * math.pi * lead_freq * t)
+        lead_step = int(local_t / half_beat) % len(lead_freqs)
+        lead_freq = lead_freqs[(lead_step + bar) % len(lead_freqs)]
+        lead_env = math.exp(-5.2 * ((t / half_beat) % 1.0))
+        lead = 0.065 * lead_env * math.sin(two_pi * lead_freq * t)
 
-        sample = max(-0.92, min(0.92, pad + bass + hat + lead))
+        sample = pad + bass + hat + lead
+        if sample > 0.92:
+            sample = 0.92
+        elif sample < -0.92:
+            sample = -0.92
         pcm.extend(struct.pack("<h", int(sample * 32767)))
 
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    parent = os.path.dirname(out_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     with wave.open(out_path, "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(sample_rate)
-        wf.writeframes(pcm)
+        wf.writeframes(bytes(pcm))
     return out_path
 
 
@@ -76,14 +95,19 @@ class AudioManager:
                 return path
 
         app = App.get_running_app()
-        base_cache = app.user_data_dir if (app and app.user_data_dir) else self.cache_dir
+        base_cache = (app.user_data_dir if (app and app.user_data_dir) else None) or self.cache_dir
         loop_path = os.path.join(base_cache, "bolshie_goroda_loop.wav")
         if not os.path.exists(loop_path):
-            generate_cities_loop_wav(loop_path)
+            try:
+                generate_cities_loop_wav(loop_path)
+            except Exception:
+                return None
         return loop_path
 
     def _load_bgm(self):
         music_path = self._resolve_music_path()
+        if not music_path:
+            return
         sound = SoundLoader.load(music_path)
         if sound:
             sound.loop = True
@@ -93,7 +117,7 @@ class AudioManager:
 
     def _load_sfx(self):
         for name in ("pickup", "hit", "siren"):
-            path = os.path.join(self.audio_dir, f"{name}.wav")
+            path = os.path.join(self.audio_dir, "%s.wav" % name)
             if os.path.exists(path):
                 snd = SoundLoader.load(path)
                 if snd:
@@ -126,12 +150,18 @@ class AudioManager:
 
     def cleanup(self):
         self.set_siren(False)
-        for snd in self.sfx.values():
+        for snd in list(self.sfx.values()):
             if snd:
-                snd.stop()
-                snd.unload()
+                try:
+                    snd.stop()
+                    snd.unload()
+                except Exception:
+                    pass
         self.sfx.clear()
         if self.bgm:
-            self.bgm.stop()
-            self.bgm.unload()
+            try:
+                self.bgm.stop()
+                self.bgm.unload()
+            except Exception:
+                pass
             self.bgm = None

@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import division
+
 import os
 import random
 
@@ -16,14 +19,14 @@ def get_project_root():
 
 class RamAltmanRunner(Widget):
     CITIES = (
-        ("МОСКВА", (0.07, 0.10, 0.20, 1), (0.22, 0.34, 0.54, 1), (1.0, 0.84, 0.45, 0.7), (0.25, 0.78, 1.0, 1)),
-        ("ТОКИО", (0.12, 0.04, 0.20, 1), (0.45, 0.14, 0.46, 1), (1.0, 0.42, 0.78, 0.75), (1.0, 0.25, 0.70, 1)),
-        ("САН-ФРАНЦИСКО", (0.06, 0.16, 0.24, 1), (0.25, 0.52, 0.60, 1), (0.95, 0.95, 0.80, 0.65), (0.15, 0.95, 0.75, 1)),
-        ("НЬЮ-ЙОРК", (0.10, 0.09, 0.11, 1), (0.42, 0.28, 0.20, 1), (1.0, 0.76, 0.35, 0.7), (1.0, 0.60, 0.15, 1)),
+        (u"МОСКВА", (0.07, 0.10, 0.20, 1), (0.22, 0.34, 0.54, 1), (1.0, 0.84, 0.45, 0.7), (0.25, 0.78, 1.0, 1)),
+        (u"ТОКИО", (0.12, 0.04, 0.20, 1), (0.45, 0.14, 0.46, 1), (1.0, 0.42, 0.78, 0.75), (1.0, 0.25, 0.70, 1)),
+        (u"САН-ФРАНЦИСКО", (0.06, 0.16, 0.24, 1), (0.25, 0.52, 0.60, 1), (0.95, 0.95, 0.80, 0.65), (0.15, 0.95, 0.75, 1)),
+        (u"НЬЮ-ЙОРК", (0.10, 0.09, 0.11, 1), (0.42, 0.28, 0.20, 1), (1.0, 0.76, 0.35, 0.7), (1.0, 0.60, 0.15, 1)),
     )
 
     def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+        super(RamAltmanRunner, self).__init__(**kwargs)
         self.project_root = get_project_root()
         self.images_dir = os.path.join(self.project_root, "images")
         self.audio_dir = os.path.join(self.project_root, "audio")
@@ -174,7 +177,7 @@ class RamAltmanRunner(Widget):
         self.chaser_visible_t = 1.0
         self.started = True
         self.game_over = False
-        self.entities.clear()
+        del self.entities[:]
         self.city_idx = 0
         self.city_timer = 0.0
         self.flash = 0.0

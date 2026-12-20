@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
+from __future__ import division
+
 import math
 import os
 
@@ -18,7 +21,8 @@ def prepare_sprite_path(src_path, cache_dir):
     if not HAS_PIL or not os.path.exists(src_path):
         return src_path
 
-    os.makedirs(cache_dir, exist_ok=True)
+    if not os.path.exists(cache_dir):
+        os.makedirs(cache_dir)
     out_path = os.path.join(cache_dir, "clean_" + os.path.basename(src_path))
     if os.path.exists(out_path) and os.path.getmtime(out_path) >= os.path.getmtime(src_path):
         return out_path
@@ -70,7 +74,7 @@ def prepare_sprite_path(src_path, cache_dir):
         return src_path
 
 
-class GameRenderer:
+class GameRenderer(object):
     SPRITE_BASE = {
         "runner": (86, 130),
         "chaser": (94, 136),
@@ -119,7 +123,7 @@ class GameRenderer:
         base_w, base_h = self.SPRITE_BASE[key]
         tex = self.textures.get(key)
         if tex and tex.height > 0:
-            aspect = tex.width / tex.height
+            aspect = tex.width / float(tex.height)
             if key in ("ram", "barrier"):
                 w = base_w * s
                 h = w / max(0.25, aspect)
@@ -222,7 +226,7 @@ class GameRenderer:
         Color(*neon)
         Line(rectangle=(card_x, card_y, card_w, card_h), width=max(1.5, 2.5 * s))
 
-        title = "RAM ALTMAN"
+        title = u"RAM ALTMAN"
         title_fs = max(20, int(42 * s))
         lbl_title = CoreLabel(text=title, font_size=title_fs, bold=True)
         lbl_title.refresh()
@@ -239,9 +243,9 @@ class GameRenderer:
         )
 
         rules = (
-            "Собирай RAM (+16 GB)",
-            "Обходи красные барьеры",
-            "←/→, свайп или тап по краям",
+            u"Собирай RAM (+16 GB)",
+            u"Обходи красные барьеры",
+            u"←/→, свайп или тап по краям",
         )
         rule_fs = max(13, int(20 * s))
         ry = card_y + card_h - th - 76 * s
@@ -269,7 +273,7 @@ class GameRenderer:
 
         if widget.best_ram_gb > 0:
             best_fs = max(13, int(19 * s))
-            best_txt = "РЕКОРД: %d GB" % widget.best_ram_gb
+            best_txt = u"РЕКОРД: %d GB" % widget.best_ram_gb
             lbl_best = CoreLabel(text=best_txt, font_size=best_fs, bold=True)
             lbl_best.refresh()
             bw, _ = lbl_best.texture.size if lbl_best.texture else (0, 0)
@@ -290,7 +294,7 @@ class GameRenderer:
         Line(rectangle=(btn_x, btn_y, btn_w, btn_h), width=max(1.5, 2 * s))
 
         btn_fs = max(16, int(26 * s))
-        btn_txt = "ИГРАТЬ"
+        btn_txt = u"ИГРАТЬ"
         lbl_btn = CoreLabel(text=btn_txt, font_size=btn_fs, bold=True)
         lbl_btn.refresh()
         bw, bh = lbl_btn.texture.size if lbl_btn.texture else (0, 0)
@@ -322,7 +326,7 @@ class GameRenderer:
         Color(1.0, 0.28, 0.48, 1)
         Line(rectangle=(card_x, card_y, card_w, card_h), width=max(1.5, 2.5 * s))
 
-        title = "ДОГНАЛИ!"
+        title = u"ДОГНАЛИ!"
         title_fs = max(20, int(36 * s))
         lbl_t = CoreLabel(text=title, font_size=title_fs, bold=True)
         lbl_t.refresh()
@@ -338,7 +342,7 @@ class GameRenderer:
             bg_rgba=(0, 0, 0, 0),
         )
 
-        score_txt = "RAM: %d GB  |  РЕКОРД: %d GB" % (widget.ram_gb, widget.best_ram_gb)
+        score_txt = u"RAM: %d GB  |  РЕКОРД: %d GB" % (widget.ram_gb, widget.best_ram_gb)
         score_fs = max(14, int(20 * s))
         lbl_s = CoreLabel(text=score_txt, font_size=score_fs, bold=True)
         lbl_s.refresh()
@@ -354,7 +358,7 @@ class GameRenderer:
             bg_rgba=(0, 0, 0, 0),
         )
 
-        hint_txt = "Тап, ←/→ или Enter для рестарта"
+        hint_txt = u"Тап, ←/→ или Enter для рестарта"
         hint_fs = max(12, int(17 * s))
         lbl_h = CoreLabel(text=hint_txt, font_size=hint_fs, bold=True)
         lbl_h.refresh()
@@ -459,7 +463,7 @@ class GameRenderer:
 
             margin = max(12, 20 * s)
             ram_fs = max(16, int(26 * s))
-            ram_text = "RAM: %d GB" % widget.ram_gb
+            ram_text = u"RAM: %d GB" % widget.ram_gb
             lbl_ram = CoreLabel(text=ram_text, font_size=ram_fs, bold=True)
             lbl_ram.refresh()
             rw, rh = lbl_ram.texture.size if lbl_ram.texture else (0, 0)
@@ -475,9 +479,9 @@ class GameRenderer:
 
             status_fs = max(13, int(19 * s))
             status_text = (
-                "ДОГНАЛИ! (←/→ или тап)"
+                u"ДОГНАЛИ! (←/→ или тап)"
                 if widget.game_over
-                else "%s  |  ОТРЫВ: %d%%" % (city_name, int(widget.chase_gap * 100))
+                else u"%s  |  ОТРЫВ: %d%%" % (city_name, int(widget.chase_gap * 100))
             )
             lbl_st = CoreLabel(text=status_text, font_size=status_fs, bold=True)
             lbl_st.refresh()

@@ -1,4 +1,4 @@
-name: Build APK (KitKat x86 / Python 2.7)
+name: Build APK (Android ARM / Python 3)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      JAVA_HOME: /usr/lib/jvm/java-8-openjdk-amd64
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
       SPEC_DIR: RamAltman/dist
@@ -35,61 +35,30 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-8-jdk openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake python2.7-dev
-          sudo update-java-alternatives -s java-1.8.0-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/bin/java
+          sudo apt-get install -y git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
+          sudo update-java-alternatives -s java-17-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
 
       - name: Install Buildozer & Cython
         run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36"
 
-      - name: Install Android SDK & sdkmanager wrapper
+      - name: Install Android SDK
         run: |
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
-          JAVA_17="/usr/lib/jvm/java-17-openjdk-amd64"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
 
-          mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools/bin"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
           if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
             mv /tmp/cmdtools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
           fi
 
-          if [ ! -d "$JAVA_17" ]; then
-            JAVA_17="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
-          fi
-
-          rm -f "$SDK_ROOT/tools/bin/sdkmanager" "$SDK_ROOT/tools/bin/avdmanager"
-
-          SDK_ROOT="$SDK_ROOT" JAVA_17="$JAVA_17" python3 - <<'PY'
-          import os
-          from pathlib import Path
-
-          sdk_root = Path(os.environ["SDK_ROOT"])
-          java_17 = os.environ["JAVA_17"]
-          bin_dir = sdk_root / "tools" / "bin"
-
-          tools = [
-              ("sdkmanager", sdk_root / "cmdline-tools" / "latest" / "bin" / "sdkmanager"),
-              ("avdmanager", sdk_root / "cmdline-tools" / "latest" / "bin" / "avdmanager"),
-          ]
-          for name, target in tools:
-              if name == "sdkmanager" or target.exists():
-                  wrapper = bin_dir / name
-                  wrapper.write_text(
-                      "#!/usr/bin/env bash\n"
-                      f'export JAVA_HOME="{java_17}"\n'
-                      'export PATH="$JAVA_HOME/bin:$PATH"\n'
-                      f'exec "{target}" "$@"\n',
-                      encoding="utf-8",
-                  )
-                  wrapper.chmod(0o755)
-          PY
-
           set +o pipefail
-          ( yes || true ) | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null
-          ( yes || true ) | "$SDK_ROOT/tools/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
+          ( yes || true ) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+          ( yes || true ) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
             "platform-tools" \
-            "platforms;android-28" \
-            "build-tools;28.0.3"
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Clean stale buildozer platform cache
         run: |
@@ -98,7 +67,7 @@ jobs:
           rm -rf /home/runner/.buildozer/android/platform/build-*
           rm -rf /home/runner/.buildozer/android/platform/python-for-android
 
-      - name: Patch buildozer.spec for KitKat x86 + Python 2.7 + scr
+      - name: Patch buildozer.spec for Android ARM + Python 3 + scr
         run: |
           python3 - <<'PY'
           import os
@@ -108,20 +77,21 @@ jobs:
           txt = p.read_text(encoding="utf-8")
           replacements = {
               "source.dir": "source.dir = scr",
-              "requirements": "requirements = python2,kivy",
-              "android.archs": "android.archs = x86",
-              "android.api": "android.api = 28",
-              "android.minapi": "android.minapi = 19",
-              "android.ndk_api": "android.ndk_api = 19",
-              "android.ndk": "android.ndk = 17c",
-              "android.build_tools_version": "android.build_tools_version = 28.0.3",
-              "android.enable_androidx": "android.enable_androidx = False",
+              "requirements": "requirements = python3,kivy",
+              "android.archs": "android.archs = arm64-v8a,armeabi-v7a",
+              "android.api": "android.api = 35",
+              "android.minapi": "android.minapi = 21",
+              "android.ndk_api": "android.ndk_api = 21",
+              "android.build_tools_version": "android.build_tools_version = 35.0.0",
+              "android.enable_androidx": "android.enable_androidx = True",
           }
+          drop_keys = {"android.ndk", "p4a.branch"}
+
           lines = []
           seen = set()
           for line in txt.splitlines():
               key = line.split("=", 1)[0].strip()
-              if key == "p4a.branch":
+              if key in drop_keys:
                   continue
               if key in replacements:
                   lines.append(replacements[key])
@@ -141,5 +111,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ramaltman-x86-kitkat-py27
+          name: ramaltman-arm-android-py3
           path: ${{ env.SPEC_DIR }}/bin/*.apk

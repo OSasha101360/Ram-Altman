@@ -8,8 +8,9 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
-      ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
       SPEC_DIR: RamAltman/dist
     steps:
       - name: Checkout repo
@@ -26,6 +27,7 @@ jobs:
             fi
           fi
           test -d "${{ env.SPEC_DIR }}"
+          test -f "${{ env.SPEC_DIR }}/buildozer.spec"
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -35,23 +37,36 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
+          sudo apt-get install -y git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake lld
           sudo update-java-alternatives -s java-17-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
 
       - name: Install Buildozer & Cython
-        run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36"
+        run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36" "setuptools<80"
 
-      - name: Install Android SDK
+      - name: Install Android SDK & compatibility shim
         run: |
-          SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          SDK_ROOT="${{ env.ANDROID_SDK_ROOT }}"
+          CMDLINE_DIR="$SDK_ROOT/cmdline-tools/latest"
+          SDKMANAGER="$CMDLINE_DIR/bin/sdkmanager"
 
           mkdir -p "$SDK_ROOT/cmdline-tools"
-          if [ ! -d "$SDK_ROOT/cmdline-tools/latest" ]; then
+          if [ ! -x "$SDKMANAGER" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+            rm -rf /tmp/cmdtools
+            mkdir -p /tmp/cmdtools
             unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
-            mv /tmp/cmdtools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf "$CMDLINE_DIR"
+            mv /tmp/cmdtools/cmdline-tools "$CMDLINE_DIR"
           fi
+
+          # Обёртка для старого пути tools/bin/sdkmanager, который проверяет Buildozer
+          mkdir -p "$SDK_ROOT/tools/bin"
+          cat > "$SDK_ROOT/tools/bin/sdkmanager" <<'SH'
+          #!/usr/bin/env bash
+          SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
+          exec "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "$@"
+          SH
+          chmod +x "$SDK_ROOT/tools/bin/sdkmanager"
 
           set +o pipefail
           ( yes || true ) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
@@ -75,6 +90,7 @@ jobs:
 
           p = Path(os.environ["SPEC_DIR"]) / "buildozer.spec"
           txt = p.read_text(encoding="utf-8")
+
           replacements = {
               "source.dir": "source.dir = scr",
               "requirements": "requirements = python3,kivy",
@@ -82,14 +98,21 @@ jobs:
               "android.api": "android.api = 35",
               "android.minapi": "android.minapi = 21",
               "android.ndk_api": "android.ndk_api = 21",
+              "android.sdk": "android.sdk = 35",
+              "android.ndk": "android.ndk = 25b",
               "android.build_tools_version": "android.build_tools_version = 35.0.0",
               "android.enable_androidx": "android.enable_androidx = True",
+              "android.accept_sdk_license": "android.accept_sdk_license = True",
           }
-          drop_keys = {"android.ndk", "p4a.branch"}
+          drop_keys = {"p4a.branch"}
 
           lines = []
           seen = set()
           for line in txt.splitlines():
+              stripped = line.strip()
+              if not stripped or stripped.startswith("#") or "=" not in line:
+                  lines.append(line)
+                  continue
               key = line.split("=", 1)[0].strip()
               if key in drop_keys:
                   continue
@@ -98,15 +121,22 @@ jobs:
                   seen.add(key)
               else:
                   lines.append(line)
+
           for key, val in replacements.items():
               if key not in seen:
                   lines.append(val)
+
           p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
 
       - name: Build debug APK
         working-directory: ${{ env.SPEC_DIR }}
-        run: buildozer -v android debug
+        env:
+          ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
+          ANDROIDNDK: /home/runner/.buildozer/android/platform/android-ndk-r25b
+          ANDROIDAPI: "35"
+          ANDROIDMINAPI: "21"
+        run: yes | buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

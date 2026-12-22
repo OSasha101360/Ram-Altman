@@ -12,11 +12,15 @@ jobs:
       ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       SPEC_DIR: RamAltman/dist
+      VIRTUAL_ENV: ""
+      PIP_REQUIRE_VIRTUALENV: "false"
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          clean: true
 
-      - name: Rename folder with space (Ram Altman -> RamAltman)
+      - name: Normalize folder name (Ram Altman -> RamAltman)
         run: |
           if [ -d "Ram Altman" ]; then
             if [ -d "RamAltman" ]; then
@@ -29,19 +33,31 @@ jobs:
           test -d "${{ env.SPEC_DIR }}"
           test -f "${{ env.SPEC_DIR }}/buildozer.spec"
 
-      - name: Setup Python
+      - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake lld
+          sudo apt-get install -y \
+            git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
+            libffi-dev libssl-dev automake lld python3-venv python3-pip
           sudo update-java-alternatives -s java-17-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
 
+      - name: Verify Python 3.11 is active
+        run: |
+          python3 --version
+          which python3
+          python3 -m pip --version
+
       - name: Install Buildozer & Cython
-        run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36" "setuptools<80"
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install --upgrade "buildozer==1.5.0" "cython==0.29.36" "setuptools<80" "wheel"
 
       - name: Install Android SDK & compatibility shim
         run: |
@@ -59,7 +75,6 @@ jobs:
             mv /tmp/cmdtools/cmdline-tools "$CMDLINE_DIR"
           fi
 
-          # Обёртка для старого пути tools/bin/sdkmanager, который проверяет Buildozer
           mkdir -p "$SDK_ROOT/tools/bin"
           cat > "$SDK_ROOT/tools/bin/sdkmanager" <<'SH'
           #!/usr/bin/env bash
@@ -75,12 +90,12 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      - name: Clean stale buildozer platform cache
+      - name: Purge all stale buildozer & p4a venv caches
         run: |
-          rm -rf "${{ env.SPEC_DIR }}/.buildozer/android/platform/build-"*
-          rm -rf "${{ env.SPEC_DIR }}/.buildozer/android/platform/python-for-android"
+          rm -rf "${{ env.SPEC_DIR }}/.buildozer"
           rm -rf /home/runner/.buildozer/android/platform/build-*
           rm -rf /home/runner/.buildozer/android/platform/python-for-android
+          find . -path "*/.buildozer/*" -name "venv" -type d -exec rm -rf {} + 2>/dev/null || true
 
       - name: Patch buildozer.spec for Android ARM + Python 3 + scr
         run: |
@@ -88,58 +103,77 @@ jobs:
           import os
           from pathlib import Path
 
-          p = Path(os.environ["SPEC_DIR"]) / "buildozer.spec"
-          txt = p.read_text(encoding="utf-8")
+          spec_path = Path(os.environ["SPEC_DIR"]) / "buildozer.spec"
+          raw = spec_path.read_text(encoding="utf-8")
 
-          replacements = {
-              "source.dir": "source.dir = scr",
-              "requirements": "requirements = python3,kivy",
-              "android.archs": "android.archs = arm64-v8a,armeabi-v7a",
-              "android.api": "android.api = 35",
-              "android.minapi": "android.minapi = 21",
-              "android.ndk_api": "android.ndk_api = 21",
-              "android.sdk": "android.sdk = 35",
-              "android.ndk": "android.ndk = 25b",
-              "android.build_tools_version": "android.build_tools_version = 35.0.0",
-              "android.enable_androidx": "android.enable_androidx = True",
-              "android.accept_sdk_license": "android.accept_sdk_license = True",
+          if "[app]" not in raw:
+              raw = "[app]\n\n" + raw
+
+          updates = {
+              "source.dir": "scr",
+              "requirements": "python3,kivy",
+              "android.archs": "arm64-v8a,armeabi-v7a",
+              "android.api": "35",
+              "android.minapi": "21",
+              "android.ndk_api": "21",
+              "android.sdk": "35",
+              "android.ndk": "25b",
+              "android.build_tools_version": "35.0.0",
+              "android.enable_androidx": "True",
+              "android.accept_sdk_license": "True",
           }
           drop_keys = {"p4a.branch"}
 
-          lines = []
-          seen = set()
-          for line in txt.splitlines():
+          lines = raw.splitlines()
+          out = []
+          section = None
+          seen_app = set()
+
+          for line in lines:
               stripped = line.strip()
-              if not stripped or stripped.startswith("#") or "=" not in line:
-                  lines.append(line)
+              if stripped.startswith("[") and stripped.endswith("]"):
+                  if section == "app":
+                      for k, v in updates.items():
+                          if k not in seen_app:
+                              out.append(f"{k} = {v}")
+                              seen_app.add(k)
+                  section = stripped[1:-1].strip().lower()
+                  out.append(line)
                   continue
-              key = line.split("=", 1)[0].strip()
-              if key in drop_keys:
-                  continue
-              if key in replacements:
-                  lines.append(replacements[key])
-                  seen.add(key)
-              else:
-                  lines.append(line)
 
-          for key, val in replacements.items():
-              if key not in seen:
-                  lines.append(val)
+              if section == "app" and stripped and not stripped.startswith("#") and "=" in line:
+                  key = line.split("=", 1)[0].strip()
+                  if key in drop_keys:
+                      continue
+                  if key in updates:
+                      out.append(f"{key} = {updates[key]}")
+                      seen_app.add(key)
+                      continue
 
-          p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+              out.append(line)
+
+          if section == "app":
+              for k, v in updates.items():
+                  if k not in seen_app:
+                      out.append(f"{k} = {v}")
+
+          spec_path.write_text("\n".join(out) + "\n", encoding="utf-8")
           PY
 
       - name: Build debug APK
         working-directory: ${{ env.SPEC_DIR }}
         env:
+          PATH: /opt/hostedtoolcache/Python/3.11.18/x64/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
-          ANDROIDNDK: /home/runner/.buildozer/android/platform/android-ndk-r25b
           ANDROIDAPI: "35"
           ANDROIDMINAPI: "21"
-        run: yes | buildozer -v android debug
+        run: |
+          unset VIRTUAL_ENV
+          yes | buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ramaltman-arm-android-py3
           path: ${{ env.SPEC_DIR }}/bin/*.apk
+```[cite: 2]

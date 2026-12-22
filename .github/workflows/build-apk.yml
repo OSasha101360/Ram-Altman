@@ -176,4 +176,3 @@ jobs:
         with:
           name: ramaltman-arm-android-py3
           path: ${{ env.SPEC_DIR }}/bin/*.apk
-```[cite: 2]

@@ -58,7 +58,7 @@ android.build_tools_version = 35.0.0
 android.accept_sdk_license = True
 
 # (list) Android architectures
-android.archs = arm64-v8a,armeabi-v7a,x86
+android.archs = armeabi-v7a,x86
 
 # (bool) Copy native libraries into lib/<arch>
 android.copy_libs = 1

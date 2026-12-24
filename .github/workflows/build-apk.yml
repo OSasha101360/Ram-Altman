@@ -34,6 +34,20 @@ jobs:
           test -d "${{ env.APP_DIR }}"
           test -f "${{ env.SPEC_DIR }}/buildozer.spec"
 
+      - name: Stage media assets beside app source
+        run: |
+          mkdir -p "${{ env.APP_DIR }}/scr/images" "${{ env.APP_DIR }}/scr/audio"
+          cp -a "${{ env.APP_DIR }}/images/." "${{ env.APP_DIR }}/scr/images/"
+          cp -a "${{ env.APP_DIR }}/audio/." "${{ env.APP_DIR }}/scr/audio/"
+          test -s "${{ env.APP_DIR }}/scr/images/runner.png"
+          test -s "${{ env.APP_DIR }}/scr/images/chaser.png"
+          test -s "${{ env.APP_DIR }}/scr/images/ram_stick.png"
+          test -s "${{ env.APP_DIR }}/scr/images/barrier.png"
+          test -s "${{ env.APP_DIR }}/scr/audio/music.mp3"
+          test -s "${{ env.APP_DIR }}/scr/audio/pickup.wav"
+          test -s "${{ env.APP_DIR }}/scr/audio/hit.wav"
+          test -s "${{ env.APP_DIR }}/scr/audio/siren.wav"
+
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:

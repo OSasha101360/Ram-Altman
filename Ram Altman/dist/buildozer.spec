@@ -1,75 +1,83 @@
 [app]
 
-# (str) Название приложения
+# (str) Application name
 title = RAM Altman
 
-# (str) Имя пакета (латиница, цифры, подчёркивания)
+# (str) Package name (ASCII letters, digits, and underscores)
 package.name = ramaltman
 
-# (str) Домен пакета
+# (str) Package domain
 package.domain = org.example
 
-# (str) Папка, где лежит main.py (в вашей структуре — src)
+# (str) Directory containing main.py
 source.dir = scr
 
-# (list) Включаемые расширения файлов
+# (list) File extensions included in the application package
 source.include_exts = py,png,jpg,kv,atlas,wav,ogg,mp3
 
-# (list) Дополнительные папки из корня проекта, которые нужно упаковать в APK/AAB
+# (list) Additional project directories to package
 source.include_patterns = images/*,audio/*
 
-# (list) Исключаемые директории
+# (list) Directories excluded from the application package
 source.exclude_dirs = tests,bin,venv,.git,.buildozer,.cache,__pycache__
 
-# (str) Версия приложения
+# (str) Application version
 version = 0.1.0
 
-# (list) Зависимости Python (старый стек под Python 2.7 / API 19)
-requirements = python2,kivy
+# (list) Python dependencies
+requirements = python3,kivy
 
-# (str) Ориентация экрана — портрет
+# (str) Screen orientation
 orientation = portrait
 
-# (bool) Полноэкранный режим
+# (bool) Fullscreen mode
 fullscreen = 1
 
-# (list) Разрешения Android
+# (list) Android permissions
 android.permissions = VIBRATE
 
-# (int) Целевой Android API (для старого p4a держим согласованным с SDK)
-android.api = 28
+# (int) Target Android API
+android.api = 35
 
-# (int) Минимальный поддерживаемый Android API (Android 4.4 KitKat)
-android.minapi = 19
+# (int) Minimum supported Android API
+android.minapi = 21
 
-# (int) Минимальный API для NDK (Android 4.4 KitKat)
-android.ndk_api = 19
+# (int) Minimum API for NDK
+android.ndk_api = 21
 
-# (str) Версия Android NDK (совместимая с веткой 2019.08.09)
-android.ndk = 17c
+# (str) Android NDK version
+android.ndk = 25b
 
-# (bool) Принимать лицензии SDK автоматически
+# (int) Android SDK version
+android.sdk = 35
+
+# (str) Android build tools version
+android.build_tools_version = 35.0.0
+
+# (bool) Accept SDK licenses automatically
 android.accept_sdk_license = True
 
-# (list) Архитектуры сборки (x86 для KitKat/Atom + ARM)
-android.archs = x86,armeabi-v7a,arm64-v8a
+# (list) ARM architectures
+android.archs = arm64-v8a,armeabi-v7a
 
-# (bool) Копировать нативные библиотеки в lib/<arch>
+# (bool) Copy native libraries into lib/<arch>
 android.copy_libs = 1
 
-# (bool) Для API 19 / старого p4a AndroidX отключаем
-android.enable_androidx = False
+# (bool) Enable AndroidX
+android.enable_androidx = True
 
-# (str) Ветка python-for-android с поддержкой python2 и API 19
-p4a.branch = 2019.08.09
+# Pin python-for-android to a release using Python 3.11 instead of its newer,
+# currently incompatible Python 3.14 build environment.
+p4a.branch = v2024.01.21
+p4a.commit = 957a3e5f8c270f7aa648ba185e5a68c1077a798d
 
-# (str) Папка для готовых APK/AAB
+# (str) Directory for generated APK/AAB files
 bin_dir = ./bin
 
 [buildozer]
 
-# (int) Уровень логов (0 = тихо, 1 = инфо, 2 = отладка)
+# (int) Log level (0 = quiet, 1 = info, 2 = debug)
 log_level = 2
 
-# (int) Показывать предупреждение при запуске от root
+# (int) Warn when running as root
 warn_on_root = 1

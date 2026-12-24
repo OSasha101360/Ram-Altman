@@ -1,4 +1,4 @@
-name: Build APK (Android ARM + x86 / Python 3)
+name: Build APK (Android ARM / Python 3)
 
 on:
   workflow_dispatch:
@@ -117,33 +117,13 @@ jobs:
         env:
           ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
           ANDROIDAPI: "35"
+          ANDROIDMINAPI: "21"
         run: |
           unset VIRTUAL_ENV
           buildozer -v android debug
-          mkdir -p artifacts/android-4.4
-          cp bin/*.apk artifacts/android-4.4/
-
-          rm -rf .buildozer bin
-          python3 - <<'PY'
-          from pathlib import Path
-
-          spec = Path("buildozer.spec")
-          config = spec.read_text()
-          config = config.replace("android.minapi = 19", "android.minapi = 21")
-          config = config.replace("android.ndk_api = 19", "android.ndk_api = 21")
-          config = config.replace(
-              "android.archs = armeabi-v7a,x86",
-              "android.archs = arm64-v8a,armeabi-v7a",
-          )
-          spec.write_text(config)
-          PY
-
-          buildozer -v android debug
-          mkdir -p artifacts/modern
-          cp bin/*.apk artifacts/modern/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ramaltman-android-apks
-          path: ${{ env.APP_DIR }}/artifacts/**/*.apk
+          name: ramaltman-arm-android-py3
+          path: ${{ env.APP_DIR }}/bin/*.apk

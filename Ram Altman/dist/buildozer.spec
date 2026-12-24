@@ -40,10 +40,10 @@ android.permissions = VIBRATE
 android.api = 35
 
 # (int) Minimum supported Android API
-android.minapi = 19
+android.minapi = 21
 
 # (int) Minimum API for NDK
-android.ndk_api = 19
+android.ndk_api = 21
 
 # (str) Android NDK version
 android.ndk = 25b
@@ -57,8 +57,8 @@ android.build_tools_version = 35.0.0
 # (bool) Accept SDK licenses automatically
 android.accept_sdk_license = True
 
-# (list) Android architectures
-android.archs = armeabi-v7a,x86
+# (list) ARM architectures
+android.archs = arm64-v8a,armeabi-v7a
 
 # (bool) Copy native libraries into lib/<arch>
 android.copy_libs = 1

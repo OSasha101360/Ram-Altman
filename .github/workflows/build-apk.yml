@@ -11,6 +11,7 @@ jobs:
       ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
       ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
+      APP_DIR: RamAltman
       SPEC_DIR: RamAltman/dist
       VIRTUAL_ENV: ""
       PIP_REQUIRE_VIRTUALENV: "false"
@@ -30,7 +31,7 @@ jobs:
               mv "Ram Altman" "RamAltman"
             fi
           fi
-          test -d "${{ env.SPEC_DIR }}"
+          test -d "${{ env.APP_DIR }}"
           test -f "${{ env.SPEC_DIR }}/buildozer.spec"
 
       - name: Setup Python 3.11
@@ -89,15 +90,16 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      - name: Purge stale Buildozer & p4a caches
+      - name: Prepare Buildozer config and purge stale caches
         run: |
-          rm -rf "${{ env.SPEC_DIR }}/.buildozer"
+          cp "${{ env.SPEC_DIR }}/buildozer.spec" "${{ env.APP_DIR }}/buildozer.spec"
+          rm -rf "${{ env.APP_DIR }}/.buildozer"
           rm -rf /home/runner/.buildozer/android/platform/build-*
           rm -rf /home/runner/.buildozer/android/platform/python-for-android
           find . -path "*/.buildozer/*" -name "venv" -type d -exec rm -rf {} + 2>/dev/null || true
 
       - name: Build debug APK
-        working-directory: ${{ env.SPEC_DIR }}
+        working-directory: ${{ env.APP_DIR }}
         env:
           ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
           ANDROIDAPI: "35"
@@ -110,4 +112,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ramaltman-arm-android-py3
-          path: ${{ env.SPEC_DIR }}/bin/*.apk
+          path: ${{ env.APP_DIR }}/bin/*.apk

@@ -17,6 +17,16 @@ def get_project_root():
     return os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 
+def get_asset_dir(name):
+    module_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(module_dir)
+    for root in (module_dir, project_root):
+        path = os.path.join(root, name)
+        if os.path.isdir(path):
+            return path
+    return os.path.join(project_root, name)
+
+
 class RamAltmanRunner(Widget):
     CITIES = (
         (u"МОСКВА", (0.07, 0.10, 0.20, 1), (0.22, 0.34, 0.54, 1), (1.0, 0.84, 0.45, 0.7), (0.25, 0.78, 1.0, 1)),
@@ -28,8 +38,8 @@ class RamAltmanRunner(Widget):
     def __init__(self, **kwargs):
         super(RamAltmanRunner, self).__init__(**kwargs)
         self.project_root = get_project_root()
-        self.images_dir = os.path.join(self.project_root, "images")
-        self.audio_dir = os.path.join(self.project_root, "audio")
+        self.images_dir = get_asset_dir("images")
+        self.audio_dir = get_asset_dir("audio")
 
         app = App.get_running_app()
         self.cache_dir = (app.user_data_dir if (app and app.user_data_dir) else None) or os.path.join(

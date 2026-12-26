@@ -127,7 +127,7 @@ jobs:
               "android.archs": "android.archs = x86",
               "android.api": "android.api = 28",
               "android.minapi": "android.minapi = 19",
-              "android.ndk_api": "android.ndk_api = 21",
+              "android.ndk_api": "android.ndk_api = 19",
               "android.ndk": "android.ndk = 25.2.9519653",
               "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-sdk/ndk/25.2.9519653",
               "android.build_tools_version": "android.build_tools_version = 28.0.3",

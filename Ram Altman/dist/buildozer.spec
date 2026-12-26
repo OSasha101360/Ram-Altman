@@ -40,7 +40,7 @@ android.permissions = VIBRATE
 android.api = 35
 
 # (int) Minimum supported Android API
-android.minapi = 21
+android.minapi = 19
 
 # (int) Minimum API for NDK
 android.ndk_api = 21
@@ -70,6 +70,7 @@ android.enable_androidx = True
 # currently incompatible Python 3.14 build environment.
 p4a.branch = v2024.01.21
 p4a.commit = 957a3e5f8c270f7aa648ba185e5a68c1077a798d
+p4a.extra_args = --allow-minsdk-ndkapi-mismatch
 
 # (str) Directory for generated APK/AAB files
 bin_dir = ./bin

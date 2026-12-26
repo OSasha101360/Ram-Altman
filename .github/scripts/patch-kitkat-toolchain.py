@@ -152,6 +152,26 @@ replace_once(
 )
 replace_once(
     buildozer_android,
+    "        expected_dist_dir = join(self._build_dir, 'dists', dist_name)\n"
+    "        if exists(expected_dist_dir):\n"
+    "            return expected_dist_dir\n\n"
+    "        # If no directory has been found yet, our dist probably\n"
+    "        # doesn't exist yet, so use the expected name\n"
+    "        return expected_dist_dir\n",
+    "        expected_dist_dir = join(self._build_dir, 'dists', dist_name)\n"
+    "        if exists(expected_dist_dir):\n"
+    "            return expected_dist_dir\n\n"
+    "        for arch in self._archs:\n"
+    "            arch_dist_dir = join(\n"
+    "                self._build_dir, 'dists', '{}__{}'.format(dist_name, arch))\n"
+    "            if exists(arch_dist_dir):\n"
+    "                return arch_dist_dir\n\n"
+    "        # If no directory has been found yet, our dist probably\n"
+    "        # doesn't exist yet, so use the expected name\n"
+    "        return expected_dist_dir\n",
+)
+replace_once(
+    buildozer_android,
     "    def _p4a_have_aab_support(self):\n"
     "        returncode = self._p4a([\"aab\", \"-h\"], break_on_error=False)[2]\n"
     "        if returncode == 0:\n"

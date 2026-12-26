@@ -14,6 +14,11 @@ p4a_dir = Path(sys.argv[1])
 buildozer_android = Path(sys.argv[2])
 
 replace_once(
+    p4a_dir / "setup.py",
+    "'pep517<0.7.0\"'",
+    "'pep517<0.7.0'",
+)
+replace_once(
     p4a_dir / "pythonforandroid" / "recommendations.py",
     "MIN_NDK_API = 21\n",
     "MIN_NDK_API = 19\n",

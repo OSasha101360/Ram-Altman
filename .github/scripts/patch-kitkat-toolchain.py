@@ -19,6 +19,11 @@ replace_once(
     "'pep517<0.7.0'",
 )
 replace_once(
+    p4a_dir / "setup.py",
+    "'sh>=1.10; sys_platform!=\"nt\"'",
+    "'sh>=1.10,<2; sys_platform!=\"nt\"'",
+)
+replace_once(
     p4a_dir / "pythonforandroid" / "recommendations.py",
     "MIN_NDK_API = 21\n",
     "MIN_NDK_API = 19\n",

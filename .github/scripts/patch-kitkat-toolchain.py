@@ -33,7 +33,6 @@ replace_once(
     "    MIN_NDK_API = 21\n",
     "    MIN_NDK_API = 19\n",
 )
-# The bundled API-19 patch repeats a conflicting localeconv hunk.
 replace_once(
     p4a_dir
     / "pythonforandroid"
@@ -52,6 +51,52 @@ replace_once(
     "     /* hopefully, the localeconv result survives the C library calls\n"
     "        involved herein */\n",
     "",
+)
+replace_once(
+    p4a_dir
+    / "pythonforandroid"
+    / "recipes"
+    / "python2"
+    / "patches"
+    / "fix-api-minor-than-21.patch",
+    " Py_LOCAL_INLINE(void)\n"
+    " change_decimal_from_locale_to_dot(char* buffer)\n"
+    " {\n"
+    "+#if defined(__ANDROID_API__) && __ANDROID_API__ >= 21\n"
+    "+/* NDK version for SDK below 21 doesn't implement the whole C++11 standard in\n"
+    "+   the STL. locale.h header has stubs for localeconv() method, but the library\n"
+    "+   doesn't implement it. The closest Android SDK that implement localeconv()\n"
+    "+   is SDK 21*/\n"
+    "     struct lconv *locale_data = localeconv();\n"
+    "     const char *decimal_point = locale_data->decimal_point;\n"
+    "+#else\n"
+    "+    decimal_point = \".\";\n"
+    "+#endif\n",
+    " Py_LOCAL_INLINE(void)\n"
+    " change_decimal_from_locale_to_dot(char* buffer)\n"
+    " {\n"
+    "+    const char *decimal_point;\n"
+    "+#if defined(__ANDROID_API__) && __ANDROID_API__ >= 21\n"
+    "+/* NDK version for SDK below 21 doesn't implement the whole C++11 standard in\n"
+    "+   the STL. locale.h header has stubs for localeconv() method, but the library\n"
+    "+   doesn't implement it. The closest Android SDK that implement localeconv()\n"
+    "+   is SDK 21*/\n"
+    "     struct lconv *locale_data = localeconv();\n"
+    "-    const char *decimal_point = locale_data->decimal_point;\n"
+    "+    decimal_point = locale_data->decimal_point;\n"
+    "+#else\n"
+    "+    decimal_point = \".\";\n"
+    "+#endif\n",
+)
+replace_once(
+    p4a_dir
+    / "pythonforandroid"
+    / "recipes"
+    / "python2"
+    / "patches"
+    / "fix-api-minor-than-21.patch",
+    "@@ -375,8 +389,16 @@ PyOS_string_to_double(const char *s,\n",
+    "@@ -375,8 +389,17 @@ PyOS_string_to_double(const char *s,\n",
 )
 replace_once(
     p4a_dir / "pythonforandroid" / "recipes" / "python2" / "__init__.py",

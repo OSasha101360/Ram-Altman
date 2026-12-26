@@ -92,6 +92,18 @@ jobs:
             "build-tools;28.0.3" \
             "ndk;25.2.9519653"
           test -x "$SDK_ROOT/ndk/25.2.9519653/ndk-build"
+          mkdir -p /home/runner/.buildozer/android/platform
+          ln -sfn "$SDK_ROOT/ndk/25.2.9519653" /home/runner/.buildozer/android/platform/android-ndk-r25.2.9519653
+          ln -sfn "$SDK_ROOT/ndk/25.2.9519653" /home/runner/.buildozer/android/platform/android-ndk-r25b
+
+      - name: Stage assets beside app source
+        run: |
+          mkdir -p "${{ env.SPEC_DIR }}/../scr/images" "${{ env.SPEC_DIR }}/../scr/audio"
+          cp -a "RamAltman/images/." "${{ env.SPEC_DIR }}/../scr/images/"
+          cp -a "RamAltman/audio/." "${{ env.SPEC_DIR }}/../scr/audio/"
+          test -s "${{ env.SPEC_DIR }}/../scr/images/runner.png"
+          test -s "${{ env.SPEC_DIR }}/../scr/images/chaser.png"
+          test -s "${{ env.SPEC_DIR }}/../scr/audio/music.mp3"
 
       - name: Clean stale buildozer platform cache
         run: |
@@ -110,7 +122,8 @@ jobs:
           txt = p.read_text(encoding="utf-8")
           replacements = {
               "source.dir": "source.dir = scr",
-              "requirements": "requirements = python2,kivy",
+              "source.include_patterns": "source.include_patterns = images/*,audio/*",
+              "requirements": "requirements = python3,kivy",
               "android.archs": "android.archs = x86",
               "android.api": "android.api = 28",
               "android.minapi": "android.minapi = 19",
@@ -124,7 +137,7 @@ jobs:
           seen = set()
           for line in txt.splitlines():
               key = line.split("=", 1)[0].strip()
-              if key == "p4a.branch":
+              if key in ("p4a.branch", "android.sdk"):
                   continue
               if key in replacements:
                   lines.append(replacements[key])

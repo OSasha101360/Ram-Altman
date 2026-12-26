@@ -84,6 +84,21 @@ replace_once(
     "new_order = clone_order(order)",
 )
 replace_once(
+    p4a_dir / "pythonforandroid" / "util.py",
+    "virtualenv = sh.which('virtualenv2')",
+    "virtualenv = sh.which('virtualenv2').stdout.decode('utf-8').strip()",
+)
+replace_once(
+    p4a_dir / "pythonforandroid" / "build.py",
+    'self.ccache = sh.which("ccache")',
+    'self.ccache = sh.which("ccache").stdout.decode("utf-8").strip()',
+)
+replace_once(
+    p4a_dir / "pythonforandroid" / "build.py",
+    "readelf = sh.which('readelf').strip()",
+    "readelf = sh.which('readelf').stdout.decode('utf-8').strip()",
+)
+replace_once(
     buildozer_android,
     "    def _p4a_have_aab_support(self):\n"
     "        returncode = self._p4a([\"aab\", \"-h\"], break_on_error=False)[2]\n"

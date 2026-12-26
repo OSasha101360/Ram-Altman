@@ -33,6 +33,26 @@ replace_once(
     "    MIN_NDK_API = 21\n",
     "    MIN_NDK_API = 19\n",
 )
+# The bundled API-19 patch repeats a conflicting localeconv hunk.
+replace_once(
+    p4a_dir
+    / "pythonforandroid"
+    / "recipes"
+    / "python2"
+    / "patches"
+    / "fix-api-minor-than-21.patch",
+    "@@ -215,7 +215,11 @@ PyLocale_localeconv(PyObject* self)\n"
+    "         return NULL;\n\n"
+    "     /* if LC_NUMERIC is different in the C library, use saved value */\n"
+    "+#if defined(__ANDROID_API__) && __ANDROID_API__ >= 21\n"
+    "     l = localeconv();\n"
+    "+#else\n"
+    "+    decimal_point = \".\";\n"
+    "+#endif\n\n"
+    "     /* hopefully, the localeconv result survives the C library calls\n"
+    "        involved herein */\n",
+    "",
+)
 replace_once(
     p4a_dir / "pythonforandroid" / "recipes" / "python2" / "__init__.py",
     "    patches = [\n",

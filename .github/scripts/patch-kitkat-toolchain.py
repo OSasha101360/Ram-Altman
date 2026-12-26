@@ -40,6 +40,30 @@ replace_once(
     "               'patches/fix-api-minor-than-21.patch',\n",
 )
 replace_once(
+    p4a_dir / "pythonforandroid" / "graph.py",
+    "from copy import deepcopy\n",
+    "",
+)
+replace_once(
+    p4a_dir / "pythonforandroid" / "graph.py",
+    "\n\ndef get_dependency_tuple_list_for_recipe(recipe, blacklist=None):",
+    "\n\ndef clone_order(order):\n"
+    "    new_order = RecipeOrder(order.ctx)\n"
+    "    new_order.update(order)\n"
+    "    return new_order\n"
+    "\n\ndef get_dependency_tuple_list_for_recipe(recipe, blacklist=None):",
+)
+replace_once(
+    p4a_dir / "pythonforandroid" / "graph.py",
+    "new_orders.append(deepcopy(order))",
+    "new_orders.append(clone_order(order))",
+)
+replace_once(
+    p4a_dir / "pythonforandroid" / "graph.py",
+    "new_order = deepcopy(order)",
+    "new_order = clone_order(order)",
+)
+replace_once(
     buildozer_android,
     "    def _p4a_have_aab_support(self):\n"
     "        returncode = self._p4a([\"aab\", \"-h\"], break_on_error=False)[2]\n"

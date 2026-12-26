@@ -91,6 +91,7 @@ jobs:
             "platforms;android-28" \
             "build-tools;28.0.3" \
             "ndk;25.2.9519653"
+          test -x "$SDK_ROOT/ndk/25.2.9519653/ndk-build"
 
       - name: Clean stale buildozer platform cache
         run: |
@@ -115,6 +116,7 @@ jobs:
               "android.minapi": "android.minapi = 19",
               "android.ndk_api": "android.ndk_api = 19",
               "android.ndk": "android.ndk = 25.2.9519653",
+              "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-sdk/ndk/25.2.9519653",
               "android.build_tools_version": "android.build_tools_version = 28.0.3",
               "android.enable_androidx": "android.enable_androidx = False",
           }

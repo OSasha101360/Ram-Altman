@@ -162,6 +162,7 @@ jobs:
           git clone --quiet --depth 1 --branch v2019.10.06 \
             https://github.com/kivy/python-for-android.git "$P4A_DIR"
           test "$(git -C "$P4A_DIR" rev-parse HEAD)" = "b1f6064d9644a532f52728218e42da37d54f502c"
+          git -C "$P4A_DIR" switch --quiet -c v2019.10.06
           BUILDOZER_ANDROID="$(python3 -c 'import inspect; from buildozer.targets import android; print(inspect.getsourcefile(android))')"
           python3 .github/scripts/patch-kitkat-toolchain.py "$P4A_DIR" "$BUILDOZER_ANDROID"
 

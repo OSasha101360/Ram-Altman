@@ -94,10 +94,10 @@ jobs:
             "platform-tools" \
             "platforms;android-28" \
             "build-tools;28.0.3" \
-            "ndk;17.2.4988734"
-          test -x "$SDK_ROOT/ndk/17.2.4988734/ndk-build"
+            "ndk;19.2.5345600"
+          test -x "$SDK_ROOT/ndk/19.2.5345600/ndk-build"
           mkdir -p /home/runner/.buildozer/android/platform
-          ln -sfn "$SDK_ROOT/ndk/17.2.4988734" /home/runner/.buildozer/android/platform/android-ndk-r17c
+          ln -sfn "$SDK_ROOT/ndk/19.2.5345600" /home/runner/.buildozer/android/platform/android-ndk-r19c
 
       - name: Stage assets beside app source
         run: |
@@ -131,8 +131,8 @@ jobs:
               "android.api": "android.api = 28",
               "android.minapi": "android.minapi = 19",
               "android.ndk_api": "android.ndk_api = 19",
-              "android.ndk": "android.ndk = 17c",
-              "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-ndk-r17c",
+              "android.ndk": "android.ndk = 19c",
+              "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-ndk-r19c",
               "android.build_tools_version": "android.build_tools_version = 28.0.3",
               "android.enable_androidx": "android.enable_androidx = False",
               "p4a.branch": "p4a.branch = v2019.10.06",

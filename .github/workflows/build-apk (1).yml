@@ -121,17 +121,18 @@ jobs:
           p = Path(os.environ["SPEC_DIR"]) / "buildozer.spec"
           txt = p.read_text(encoding="utf-8")
           replacements = {
-              "source.dir": "source.dir = scr",
+              "source.dir": "source.dir = ../scr",
               "source.include_patterns": "source.include_patterns = images/*,audio/*",
               "requirements": "requirements = python3,kivy",
               "android.archs": "android.archs = x86",
               "android.api": "android.api = 28",
               "android.minapi": "android.minapi = 19",
-              "android.ndk_api": "android.ndk_api = 19",
+              "android.ndk_api": "android.ndk_api = 21",
               "android.ndk": "android.ndk = 25.2.9519653",
               "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-sdk/ndk/25.2.9519653",
               "android.build_tools_version": "android.build_tools_version = 28.0.3",
               "android.enable_androidx": "android.enable_androidx = False",
+              "p4a.extra_args": "p4a.extra_args = --allow-minsdk-ndkapi-mismatch",
           }
           lines = []
           seen = set()

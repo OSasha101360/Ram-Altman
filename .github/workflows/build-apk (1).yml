@@ -7,7 +7,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      JAVA_HOME: /usr/lib/jvm/java-8-openjdk-amd64
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
       SPEC_DIR: RamAltman/dist
@@ -35,8 +35,8 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-8-jdk openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake python2.7-dev
-          sudo update-java-alternatives -s java-1.8.0-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/bin/java
+          sudo apt-get install -y git zip unzip curl openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake python2.7-dev
+          sudo update-java-alternatives -s java-17-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
 
       - name: Install Buildozer & Cython
         run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36"

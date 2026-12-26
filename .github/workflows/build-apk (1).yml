@@ -121,7 +121,7 @@ jobs:
           p = Path(os.environ["SPEC_DIR"]) / "buildozer.spec"
           txt = p.read_text(encoding="utf-8")
           replacements = {
-              "source.dir": "source.dir = scr",
+              "source.dir": "source.dir = ../scr",
               "source.include_patterns": "source.include_patterns = images/*,audio/*",
               "requirements": "requirements = python3,kivy",
               "android.archs": "android.archs = x86",

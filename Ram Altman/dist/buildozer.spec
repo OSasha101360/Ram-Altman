@@ -10,7 +10,7 @@ package.name = ramaltman
 package.domain = org.example
 
 # (str) Directory containing main.py
-source.dir = scr
+source.dir = ../scr
 
 # (list) File extensions included in the application package
 source.include_exts = py,png,jpg,kv,atlas,wav,ogg,mp3

@@ -40,7 +40,7 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
+          sudo apt-get install -y git zip unzip curl openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake ccache lld
 
       - name: Install Buildozer & Cython
         run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36"
@@ -165,6 +165,13 @@ jobs:
           git -C "$P4A_DIR" switch --quiet -c v2019.10.06
           BUILDOZER_ANDROID="$(python3 -c 'import inspect; from buildozer.targets import android; print(inspect.getsourcefile(android))')"
           python3 .github/scripts/patch-kitkat-toolchain.py "$P4A_DIR" "$BUILDOZER_ANDROID"
+
+      - name: Prepare host tools for legacy p4a
+        run: |
+          python3 -m pip install --user "virtualenv" "sh>=1.10,<2"
+          USER_BIN="$(python3 -m site --user-base)/bin"
+          ln -sfn "$USER_BIN/virtualenv" "$USER_BIN/virtualenv2"
+          test -x "$USER_BIN/virtualenv2"
 
       - name: Build debug APK
         working-directory: ${{ env.SPEC_DIR }}

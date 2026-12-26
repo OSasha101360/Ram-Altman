@@ -144,6 +144,13 @@ replace_once(
     "readelf = sh.which('readelf').stdout.decode('utf-8').strip()",
 )
 replace_once(
+    p4a_dir / "pythonforandroid" / "recipe.py",
+    "        python_command = sh.Command(\"python{}\".format(\n"
+    "            self.ctx.python_recipe.major_minor_version_string.split(\".\")[0]\n"
+    "        ))\n",
+    "        python_command = sh.Command(\"python3\")\n",
+)
+replace_once(
     buildozer_android,
     "    def _p4a_have_aab_support(self):\n"
     "        returncode = self._p4a([\"aab\", \"-h\"], break_on_error=False)[2]\n"

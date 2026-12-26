@@ -170,7 +170,10 @@ jobs:
         run: |
           python3 -m pip install --user "virtualenv" "sh>=1.10,<2"
           USER_BIN="$(python3 -m site --user-base)/bin"
-          ln -sfn "$USER_BIN/virtualenv" "$USER_BIN/virtualenv2"
+          mkdir -p "$USER_BIN"
+          VIRTUALENV_BIN="$(command -v virtualenv)"
+          ln -sfn "$VIRTUALENV_BIN" "$USER_BIN/virtualenv2"
+          echo "$USER_BIN" >> "$GITHUB_PATH"
           test -x "$USER_BIN/virtualenv2"
 
       - name: Build debug APK

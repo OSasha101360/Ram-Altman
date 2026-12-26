@@ -1,4 +1,4 @@
-name: Build APK (KitKat x86 / Python 3)
+name: Build APK (KitKat x86 / Python 2.7)
 
 on:
   workflow_dispatch:
@@ -7,7 +7,6 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       ANDROIDSDK: /home/runner/.buildozer/android/platform/android-sdk
       ANDROIDHOME: /home/runner/.buildozer/android/platform/android-sdk
       SPEC_DIR: RamAltman/dist
@@ -32,16 +31,21 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Setup Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip curl openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake python2.7-dev
-          sudo update-java-alternatives -s java-17-openjdk-amd64 || sudo update-alternatives --set java /usr/lib/jvm/java-17-openjdk-amd64/bin/java
+          sudo apt-get install -y git zip unzip curl openjdk-17-jdk-headless autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev automake
 
       - name: Install Buildozer & Cython
         run: pip install --upgrade "buildozer==1.5.0" "cython==0.29.36"
 
-      - name: Install Android SDK & sdkmanager wrapper
+      - name: Install Android SDK, legacy NDK & sdkmanager wrapper
         run: |
           SDK_ROOT="/home/runner/.buildozer/android/platform/android-sdk"
           JAVA_17="/usr/lib/jvm/java-17-openjdk-amd64"
@@ -90,11 +94,10 @@ jobs:
             "platform-tools" \
             "platforms;android-28" \
             "build-tools;28.0.3" \
-            "ndk;25.2.9519653"
-          test -x "$SDK_ROOT/ndk/25.2.9519653/ndk-build"
+            "ndk;17.2.4988734"
+          test -x "$SDK_ROOT/ndk/17.2.4988734/ndk-build"
           mkdir -p /home/runner/.buildozer/android/platform
-          ln -sfn "$SDK_ROOT/ndk/25.2.9519653" /home/runner/.buildozer/android/platform/android-ndk-r25.2.9519653
-          ln -sfn "$SDK_ROOT/ndk/25.2.9519653" /home/runner/.buildozer/android/platform/android-ndk-r25b
+          ln -sfn "$SDK_ROOT/ndk/17.2.4988734" /home/runner/.buildozer/android/platform/android-ndk-r17c
 
       - name: Stage assets beside app source
         run: |
@@ -112,7 +115,7 @@ jobs:
           rm -rf /home/runner/.buildozer/android/platform/build-*
           rm -rf /home/runner/.buildozer/android/platform/python-for-android
 
-      - name: Patch buildozer.spec for KitKat x86 + Python 3 + scr
+      - name: Patch buildozer.spec for KitKat x86 + Python 2.7 + scr
         run: |
           python3 - <<'PY'
           import os
@@ -123,22 +126,24 @@ jobs:
           replacements = {
               "source.dir": "source.dir = ../scr",
               "source.include_patterns": "source.include_patterns = images/*,audio/*",
-              "requirements": "requirements = python3,kivy",
+              "requirements": "requirements = python2,kivy",
               "android.archs": "android.archs = x86",
               "android.api": "android.api = 28",
               "android.minapi": "android.minapi = 19",
-              "android.ndk_api": "android.ndk_api = 21",
-              "android.ndk": "android.ndk = 25.2.9519653",
-              "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-sdk/ndk/25.2.9519653",
+              "android.ndk_api": "android.ndk_api = 19",
+              "android.ndk": "android.ndk = 17c",
+              "android.ndk_path": "android.ndk_path = /home/runner/.buildozer/android/platform/android-ndk-r17c",
               "android.build_tools_version": "android.build_tools_version = 28.0.3",
               "android.enable_androidx": "android.enable_androidx = False",
-              "p4a.extra_args": "p4a.extra_args = --allow-minsdk-ndkapi-mismatch",
+              "p4a.branch": "p4a.branch = v2019.10.06",
+              "p4a.source_dir": "p4a.source_dir = .buildozer/android/platform/python-for-android",
+              "p4a.extra_args": "p4a.extra_args =",
           }
           lines = []
           seen = set()
           for line in txt.splitlines():
               key = line.split("=", 1)[0].strip()
-              if key in ("p4a.branch", "android.sdk"):
+              if key in ("p4a.commit", "android.sdk"):
                   continue
               if key in replacements:
                   lines.append(replacements[key])
@@ -151,6 +156,15 @@ jobs:
           p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
 
+      - name: Patch the KitKat-compatible p4a toolchain
+        run: |
+          P4A_DIR="${{ env.SPEC_DIR }}/.buildozer/android/platform/python-for-android"
+          git clone --quiet --depth 1 --branch v2019.10.06 \
+            https://github.com/kivy/python-for-android.git "$P4A_DIR"
+          test "$(git -C "$P4A_DIR" rev-parse HEAD)" = "b1f6064d9644a532f52728218e42da37d54f502c"
+          BUILDOZER_ANDROID="$(python3 -c 'import inspect; from buildozer.targets import android; print(inspect.getsourcefile(android))')"
+          python3 .github/scripts/patch-kitkat-toolchain.py "$P4A_DIR" "$BUILDOZER_ANDROID"
+
       - name: Build debug APK
         working-directory: ${{ env.SPEC_DIR }}
         run: buildozer -v android debug
@@ -158,5 +172,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ramaltman-x86-kitkat-py3
+          name: ramaltman-x86-kitkat-py27
           path: ${{ env.SPEC_DIR }}/bin/*.apk
